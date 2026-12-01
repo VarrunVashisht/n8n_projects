@@ -1,7 +1,3 @@
-Here is a complete, easy-to-understand **README.md** for your project based on the HTML web trigger form and the n8n automation workflow.
-
----
-
 # 🌦️ Secure Weather Alert Webhook System
 
 An end-to-end event-driven automation system that securely triggers real-time weather alerts via a web frontend and an **n8n** automation workflow, featuring **HMAC-SHA256 signature verification**, timestamp anti-replay checks, rate limiting, and real-time severity parsing.
@@ -94,45 +90,7 @@ When you submit a city (e.g., `New Delhi`) and user ID:
 
 ```
 
-
-
 ---
-
-## 💻 Setup & Installation
-
-### Step 1: Set Up n8n Workflow
-
-1. Start your local n8n instance (`n8n start`).
-2. Create a new workflow, click the top-right menu icon, and select **Import from File**.
-3. Import `weather_workflow.json`.
-4. Replace the WeatherAPI key in the **Weather API** HTTP Request node with your own API key from [WeatherAPI](https://www.google.com/search?q=https://www.weatherapi.com/) (or use the configured test key).
-5. Ensure your Webhook path matches `weather-alert` and the Crypto node uses your shared secret.
-
-### Step 2: Configure & Run Frontend
-
-1. Open `index.html` in your favorite code editor.
-2. Verify the `WEBHOOK_URL` points to your n8n webhook (default: `http://localhost:5678/webhook-test/weather-alert`).
-3. Open `index.html` directly in your browser or serve it using a local server (e.g., Live Server in VS Code).
-4. Enter a city and click **Send Signed JSON**.
-
----
-
-## 🧪 Sample Payloads & Responses
-
-#### Request (Sent via Fetch)
-
-```json
-// POST /webhook-test/weather-alert
-// Headers:
-// x-timestamp: 1712002800
-// x-signature: 8c9826f03d52c6f1a83b...
-
-{
-  "city": "New Delhi",
-  "userId": "test-user-1"
-}
-
-```
 
 #### Success Response (Normal Severity)
 
