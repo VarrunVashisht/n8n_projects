@@ -1,0 +1,490 @@
+{
+  "name": "LIve Weather",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "weather-alert",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -2064,
+        -224
+      ],
+      "id": "14eb4463-0a46-400a-baa3-1df801c12872",
+      "name": "Webhook",
+      "webhookId": "973cdc86-a22b-4a43-9d10-5d2949a7cc73"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"statusCode\": 400,\n  \"errorMessage\": \"City is Missing\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -544,
+        -16
+      ],
+      "id": "bae68f57-4039-4b5f-8bd0-bc7f5c124a2e",
+      "name": "City Not Found"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "30577b1a-7a70-43c0-b782-6af68ee44bc3",
+              "leftValue": "={{ $('Webhook').item.json.body.city }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -848,
+        -240
+      ],
+      "id": "85e54ea1-a945-44de-a603-f52082c40c66",
+      "name": "IF City Exists"
+    },
+    {
+      "parameters": {
+        "url": "http://api.weatherapi.com/v1/current.json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "f8151aceadf0479ca6f00655263011"
+            },
+            {
+              "name": "q",
+              "value": "={{ $json.body.city }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -544,
+        -432
+      ],
+      "id": "99ecbc46-cde1-4582-9aa3-227e915c4b64",
+      "name": "Weather API",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nconst city = data.location.name;\nconst temp = data.current.temp_c;\nconst feels = Math.round(data.current.feelslike_c);\nconst humidity = data.current.humidity;\nconst wind = data.current.wind_kph;\nconst desc = data.current.condition.text;\n\nlet severity = \"Normal\";\nlet emoji = \"🌤️\"; // Default pleasant/normal weather\n\nif (temp >= 35) {\n  severity = \"Hot\";\n  emoji = \"🥵\"; // Or \"🔥\"\n} else if (temp <= 10) {\n  severity = \"Cold\";\n  emoji = \"🥶\"; // Or \"❄️\"\n} else if (desc.toLowerCase().includes(\"thunder\")) {\n  severity = \"Stormy\";\n  emoji = \"⛈️\";\n}\n\nconst message = [\n  `${emoji} *Weather Alert - ${city}*`,\n  `☁️ Condition: ${desc}`,\n  `🌡️ Temperature: ${temp}°C (feels like ${feels}°C)`,\n  `💧 Humidity: ${humidity}% | 💨 Wind: ${wind} km/h`,\n  `⚠️ Severity: *${severity}*`\n].join(\"\\n\");\n\nreturn [\n  {\n    json: {\n      message,\n      severity,\n      cityName: city\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        16,
+        -416
+      ],
+      "id": "b160d47c-aca3-4126-9fc8-fed15c259ebe",
+      "name": "Format Alert"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5fd42827-71dc-4ecf-b743-7086d71e18b2",
+              "leftValue": "={{ $json.severity }}",
+              "rightValue": "Hot",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "ca54aaa2-4b67-447a-9cbf-c632162bece1",
+              "leftValue": "={{ $json.severity }}",
+              "rightValue": "Cold",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "37d473e7-7b65-4e31-bb23-e03148fe81d3",
+              "leftValue": "={{ $json.severity }}",
+              "rightValue": "Stormy",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        -416
+      ],
+      "id": "f0bfeea6-7e77-46db-93f2-dd885413d471",
+      "name": "If Severe"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n\"statusCode\": 200,\n\"severity\": \"{{ $json.severity }}\",\n\"message\": {{JSON.stringify($json.message)}}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        512,
+        -208
+      ],
+      "id": "95fbc57f-ba0e-4e66-87ac-a221e1fef041",
+      "name": "Normal Severity"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n\"statusCode\": 200,\n\"severity\": \"{{ $json.severity }}\",\n\"message\": {{JSON.stringify($json.message)}}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        512,
+        -592
+      ],
+      "id": "0288b9ae-0757-48d2-a6f6-b5518605f13c",
+      "name": "Severe Alert"
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "value": "={{ JSON.stringify($json.body) }}"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        -1904,
+        -224
+      ],
+      "id": "3eadb90b-ef46-486d-89c5-c4a8743b6385",
+      "name": "Signature Verification",
+      "credentials": {
+        "crypto": {
+          "id": "pjTbulQxaENlhIRY",
+          "name": "Crypto account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5d1b5875-2e01-43cc-91da-3878b894afe2",
+              "leftValue": "={{ $json.data }}",
+              "rightValue": "={{ $('Webhook').item.json.headers['x-signature'] }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1696,
+        -224
+      ],
+      "id": "b351ea7c-fc6d-41da-b570-f368eac658fb",
+      "name": "Verify Signature"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"statusCode\": 401,\n  \"errorMessage\": \"Invalid Signature -  UnAuthorized Access.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -1472,
+        0
+      ],
+      "id": "af2617ef-f17d-4e30-8162-31c72704ee00",
+      "name": "Signature Not Verified"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get the incoming request headers from the Webhook node\nconst headers = $('Webhook').first().json.headers;\n\n// 2. Extract the timestamp sent by the client and convert it to a number\n// Note: Bracket notation ['...'] is required because of the hyphen in 'x-timestamp'\nconst requestTimestamp = parseInt(headers['x-timestamp'], 10);\n\n// 3. Get the current server time in seconds (Unix timestamp)\nconst currentTimestamp = Math.floor(Date.now() / 1000);\n\n// 4. Define the maximum allowed age for a request (300 seconds = 5 minutes)\nconst MAX_AGE_SECONDS = 300;\n\n// 5. Reject the request if the timestamp is missing, invalid, or older/newer than 5 minutes\nconst isTimestampMissing = isNaN(requestTimestamp);\nconst isRequestExpired = Math.abs(currentTimestamp - requestTimestamp) > MAX_AGE_SECONDS;\n\nif (isTimestampMissing || isRequestExpired) {\n  throw new Error('Request Expired or Invalid Timestamp');\n}\n\n// 6. Pass the incoming data forward to the next node in n8n\nreturn $input.all();\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1392,
+        -240
+      ],
+      "id": "cb1f8baf-0258-4cbf-97aa-708e0e1b116e",
+      "name": "Timestamp Check"
+    },
+    {
+      "parameters": {
+        "jsCode": "const store = $getWorkflowStaticData('global');\nconst user = $('Webhook').first().json.body.userId || 'anon';\nconst now = Date.now();\n\nif (!store[user]) {\n  store[user] = [];\n}\n\n// 1. Keep only requests from the last 1 minute (60,000 ms)\nstore[user] = store[user].filter((t) => now - t < 60000);\n\n// 2. Check if the user has exceeded the limit (e.g., max 5 requests per minute)\nconst MAX_REQUESTS_PER_MINUTE = 5;\n\nif (store[user].length >= MAX_REQUESTS_PER_MINUTE) {\n  throw new Error(`Rate limit exceeded for user: ${user}. Try again in a minute.`);\n}\n\n// 3. Record the current request timestamp\nstore[user].push(now);\n\n// 4. Continue the workflow\nreturn $input.all();\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1184,
+        -240
+      ],
+      "id": "66242566-8216-4e3b-a176-5bce933b0335",
+      "name": "Ratelimit Check"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4c0b1ee8-0b5d-4e5f-9a50-c6cffb007886",
+              "leftValue": "={{ $json.location }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -320,
+        -704
+      ],
+      "id": "e32e78ec-e178-4537-85a3-3eec81af7c09",
+      "name": "API Failed"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"statusCode\": 400,\n  \"errorMessage\": \"City is Missing\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        16,
+        -896
+      ],
+      "id": "9612b559-7b36-4217-a62c-e0cbc4874777",
+      "name": "Weather API failed"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Signature Verification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF City Exists": {
+      "main": [
+        [
+          {
+            "node": "Weather API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "City Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weather API": {
+      "main": [
+        [
+          {
+            "node": "API Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Alert": {
+      "main": [
+        [
+          {
+            "node": "If Severe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Severe": {
+      "main": [
+        [
+          {
+            "node": "Severe Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normal Severity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature Verification": {
+      "main": [
+        [
+          {
+            "node": "Verify Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Signature": {
+      "main": [
+        [
+          {
+            "node": "Timestamp Check",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Signature Not Verified",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Timestamp Check": {
+      "main": [
+        [
+          {
+            "node": "Ratelimit Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ratelimit Check": {
+      "main": [
+        [
+          {
+            "node": "IF City Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API Failed": {
+      "main": [
+        [
+          {
+            "node": "Weather API failed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "42a75774-fbba-4dfe-a940-674ed5b1ae60",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0bc2851f672db9a02167db8b5d4f2def32576a1a1411ab56037cdf1d396f9fdf"
+  },
+  "id": "4gaTZKPRe90YcgoO",
+  "tags": []
+}

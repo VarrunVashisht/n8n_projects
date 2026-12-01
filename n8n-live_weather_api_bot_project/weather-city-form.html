@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather Alert Webhook Form</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success-bg: rgba(34, 197, 94, 0.15);
+      --success-text: #4ade80;
+      --error-bg: rgba(239, 68, 68, 0.15);
+      --error-text: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 8px;
+      color: #e2e8f0;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 11px 14px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    button {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #0f172a;
+      background-color: var(--accent);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      line-height: 1.45;
+      display: none;
+      word-break: break-word;
+    }
+
+    .status.success {
+      display: block;
+      background-color: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid rgba(74, 222, 128, 0.3);
+    }
+
+    .status.error {
+      display: block;
+      background-color: var(--error-bg);
+      color: var(--error-text);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Weather Alert Trigger</h1>
+    <p class="subtitle">Send a signed JSON payload to your webhook.</p>
+
+    <form id="jsonForm">
+      <div class="field">
+        <label for="city">City</label>
+        <input
+          type="text"
+          id="city"
+          name="city"
+          placeholder="e.g. New Delhi"
+          required
+        />
+      </div>
+
+      <div class="field">
+        <label for="userId">User ID</label>
+        <input
+          type="text"
+          id="userId"
+          name="userId"
+          value="test-user-1"
+          placeholder="e.g. test-user-1"
+          required
+        />
+      </div>
+
+      <button type="submit" id="submitBtn">Send Signed JSON</button>
+    </form>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+  </main>
+
+  <script>
+    const WEBHOOK_URL = "http://localhost:5678/webhook-test/weather-alert";
+    const SECRET = "?T@y&omYOl@_w4LxI}[L-R1%Sl3]&9kU";
+
+    const form = document.getElementById("jsonForm");
+    const cityInput = document.getElementById("city");
+    const userIdInput = document.getElementById("userId");
+    const submitBtn = document.getElementById("submitBtn");
+    const statusEl = document.getElementById("status");
+
+    async function computeHmacSha256Hex(secret, message) {
+      const encoder = new TextEncoder();
+      const keyData = encoder.encode(secret);
+      const msgData = encoder.encode(message);
+
+      const cryptoKey = await crypto.subtle.importKey(
+        "raw",
+        keyData,
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+
+      const signatureBuffer = await crypto.subtle.sign("HMAC", cryptoKey, msgData);
+      const hashArray = Array.from(new Uint8Array(signatureBuffer));
+      return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const city = cityInput.value.trim();
+      const userId = userIdInput.value.trim();
+      if (!city || !userId) return;
+
+      const bodyString = JSON.stringify({ city, userId });
+      const timestamp = Math.floor(Date.now() / 1000).toString();
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Signing & Sending...";
+      statusEl.className = "status";
+      statusEl.textContent = "";
+
+      try {
+        const signature = await computeHmacSha256Hex(SECRET, bodyString);
+
+        const response = await fetch(WEBHOOK_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-timestamp": timestamp,
+            "x-signature": signature,
+          },
+          body: bodyString,
+        });
+
+        const responseText = await response.text();
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${responseText || response.statusText}`);
+        }
+
+        statusEl.className = "status success";
+        statusEl.textContent = `Sent ${bodyString} (x-timestamp: ${timestamp}) successfully.`;
+        cityInput.value = "";
+        cityInput.focus();
+      } catch (err) {
+        statusEl.className = "status error";
+        statusEl.textContent = `Failed to send: ${err.message}`;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Send Signed JSON";
+      }
+    });
+  </script>
+</body>
+</html>
