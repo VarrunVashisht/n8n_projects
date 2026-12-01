@@ -1,114 +1,78 @@
-# 🌦️ Secure Weather Alert Webhook System
+# Live Weather Alert System (n8n + Web Trigger)
 
-An end-to-end event-driven automation system that securely triggers real-time weather alerts via a web frontend and an **n8n** automation workflow, featuring **HMAC-SHA256 signature verification**, timestamp anti-replay checks, rate limiting, and real-time severity parsing.
-
----
-
-## 📸 System Overview & Workflow
-
-### Architectural Flow
-
-The client signs the weather alert payload using a shared secret and sends it via an HTTP POST request. n8n validates the authenticity, prevents replay attacks and abuse, fetches data from WeatherAPI, and returns a formatted alert.
-
-### n8n Automation Pipeline
-
-The complete n8n workflow implementing cryptographic verification, validation, API integration, and formatting:
-
-### Frontend Web Form
-
-A sleek, responsive dark-mode UI allowing users to input a city and test-user ID to send signed JSON payloads:
+A secure, rate-limited webhook automation built with **n8n** and a lightweight **HTML/JS frontend**. It accepts city weather requests signed with HMAC-SHA256, validates request freshness and rate limits, fetches live weather data from WeatherAPI, classifies weather severity, and returns a formatted alert payload[cite: 1, 2, 3, 4, 5].
 
 ---
 
-## 🚀 Key Features
+## 📸 Project Overview
 
-* **🔐 Cryptographic Signing (HMAC-SHA256):** The frontend computes a secure HMAC hash of the JSON payload on submission using a shared secret key, verifying client authenticity.
-* **⏱️ Anti-Replay Timestamp Protection:** Requests expire after 5 minutes (`300` seconds) to prevent intercepted payload replays.
-* **🛡️ User Rate Limiting:** Limits users to 5 requests per minute using in-workflow state tracking to prevent spamming.
-* **🌍 Live Weather API Integration:** Integrates with WeatherAPI to fetch live temperatures, humidity, wind, and conditions.
-* **⚠️ Severity Classification:** Automatically detects extreme weather conditions (`Hot >= 35°C`, `Cold <= 10°C`, or `Stormy`) versus `Normal` conditions.
+### Frontend Trigger Form
+A dark-themed web interface (`weather-city-form.html`) that signs incoming JSON payloads in the browser using the Web Crypto API (`HMAC-SHA256`) before sending them to the n8n webhook[cite: 3, 4].
 
----
+![Webform Screenshot](Webform%20Screenshot.png)
 
-## 🛠️ Tech Stack
+### n8n Automation Workflow
+The backend workflow (`workflow.json`) handles authentication, replay-attack protection, per-user rate limiting, API querying, and conditional severity routing[cite: 2, 5].
 
-* **Frontend:** HTML5, CSS3 (Modern dark-mode UI), JavaScript (Web Crypto API for SubtleCrypto HMAC)
-* **Backend Automation:** n8n (Workflow Automation Platform)
-* **Data Source:** WeatherAPI.com (Current weather conditions)
-* **Security:** HMAC-SHA256, HTTP custom headers (`x-signature`, `x-timestamp`), sliding-window rate limiter
+![Workflow Screenshot](Screenshot%20workflow.png)
 
----
+### Sample JSON Response
+Example output returned by the webhook for a standard weather condition (`Normal` severity)[cite: 1].
 
-## 📦 Project Structure
-
-```text
-n8n-projects/
-├── index.html            # Frontend trigger form with SubtleCrypto signature generation
-├── weather_workflow.json # n8n workflow export file (ready to import)
-└── README.md             # Project documentation
-
-```
+![Final Response Output](Screenshot%20final_response_output.png)
 
 ---
 
-## ⚙️ How It Works (Step-by-Step)
+## 🛡️ Security & Validation Pipeline
 
-### 1. Request Signing & Submission (`index.html`)
+Before calling the external weather API, every incoming `POST` request passes through four sequential validation gates[cite: 2, 5]:
 
-When you submit a city (e.g., `New Delhi`) and user ID:
-
-1. JavaScript converts the body `{ "city": "New Delhi", "userId": "test-user-1" }` into a string.
-2. It generates an **HMAC-SHA256** hex signature using the shared secret.
-3. It sends a `POST` request to the n8n webhook with custom headers:
-* `Content-Type: application/json`
-* `x-timestamp: <unix_timestamp>`
-* `x-signature: <computed_hex_hash>`
-
-
-
-### 2. Workflow Validation & Processing (`n8n`)
-
-* **Signature Verification:** n8n computes its own HMAC hash of the payload using the shared secret and compares it with `x-signature`.
-* *If mismatch:* Returns `401 Unauthorized`.
-
-
-* **Timestamp Check:** Evaluates if `|Server Time - x-timestamp| > 300` seconds.
-* *If expired:* Rejects the request.
-
-
-* **Rate Limit Check:** Tracks `userId` request history.
-* *If > 5 requests in 60s:* Returns `429 / Error`.
-
-
-* **API Fetch & Format:** Calls WeatherAPI, assesses severity, formats an emoji-rich message, and responds:
-```json
-{
-  "statusCode": 200,
-  "severity": "Normal",
-  "message": "🌤️ *Weather Alert - New Delhi*\n☁️ Condition: Clear\n🌡️ Temperature: 22°C (feels like 22°C)\n💧 Humidity: 45% | 💨 Wind: 8 km/h\n⚠️ Severity: *Normal*"
-}
-
-```
+| Step | Node Name | Purpose | Failure Response |
+| :--- | :--- | :--- | :--- |
+| **1** | **Signature Verification & Verify Signature** | Computes an HMAC-SHA256 hash of the JSON body and compares it against the `x-signature` header[cite: 5]. | `401 Unauthorized` (`Invalid Signature`)[cite: 5] |
+| **2** | **Timestamp Check** | Ensures the `x-timestamp` header is within **±300 seconds (5 minutes)** of the server time to prevent replay attacks[cite: 5]. | Throws execution error (`Request Expired`)[cite: 5] |
+| **3** | **Ratelimit Check** | Uses n8n global static data to restrict each `userId` to a maximum of **5 requests per minute**[cite: 5]. | Throws execution error (`Rate limit exceeded`)[cite: 5] |
+| **4** | **IF City Exists** | Verifies that the `city` field in the JSON payload is present and non-empty[cite: 5]. | `400 Bad Request` (`City is Missing`)[cite: 5] |
 
 ---
 
-#### Success Response (Normal Severity)
+## 🌡️ Weather Classification & Output
+
+Once validated, the workflow queries `http://api.weatherapi.com/v1/current.json` and passes the result to the **Format Alert** code node, which categorizes conditions as follows[cite: 5]:
+
+* **Hot (`🥵`)**: Temperature $\ge 35^\circ\text{C}$[cite: 5]
+* **Cold (`🥶`)**: Temperature $\le 10^\circ\text{C}$[cite: 5]
+* **Stormy (`⛈️`)**: Condition text includes `"thunder"`[cite: 5]
+* **Normal (`🌤️`)**: All other standard weather conditions[cite: 5]
+
+The workflow then routes the response through **If Severe** to either the **Severe Alert** or **Normal Severity** webhook response node, returning a `200 OK` JSON payload[cite: 1, 2, 5]:
 
 ```json
 {
   "statusCode": 200,
   "severity": "Normal",
-  "message": "🌤️ *Weather Alert - New Delhi*\n☁️ Condition: Sunny\n🌡️ Temperature: 24°C (feels like 24°C)\n💧 Humidity: 50% | 💨 Wind: 11 km/h\n⚠️ Severity: *Normal*"
+  "message": "🌤️ *Weather Alert - Melbourne*\n☁️ Condition: Overcast\n🌡️ Temperature: 24.1°C (feels like 21°C)\n💧 Humidity: 37% | 💨 Wind: 14.8 km/h\n⚠️ Severity: *Normal*"
 }
-
 ```
 
-#### Error Response (Signature Mismatch)
+---
 
-```json
-{
-  "statusCode": 401,
-  "errorMessage": "Invalid Signature - UnAuthorized Access."
-}
+## 🚀 Setup & Usage
 
-```
+1. **Import the n8n Workflow**
+   * Open your n8n instance and import `workflow.json`[cite: 5].
+   * Open the **Signature Verification** node and configure your **Crypto** credentials with your shared HMAC secret[cite: 5].
+   * Open the **Weather API** node and replace the `key` query parameter with your own [WeatherAPI](https://www.weatherapi.com/) API key[cite: 5].
+   * Activate the workflow (or click **Execute workflow** if using the `/webhook-test/` endpoint)[cite: 3, 5].
+
+2. **Configure the Web Form**
+   * Open `weather-city-form.html` in a code editor[cite: 3].
+   * Update `WEBHOOK_URL` to match your n8n webhook URL (e.g., `http://localhost:5678/webhook-test/weather-alert`)[cite: 3].
+   * Ensure `SECRET` matches the HMAC secret configured in your n8n Crypto credentials[cite: 3, 5].
+
+3. **Run a Test**
+   * Open `weather-city-form.html` in any modern web browser[cite: 3, 4].
+   * Enter a **City** (e.g., `Melbourne` or `New Delhi`) and a **User ID**, then click **Send Signed JSON**[cite: 1, 3, 4].
+
+
+## 🚀 Author:  Varrun Vashisht
