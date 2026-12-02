@@ -1,0 +1,219 @@
+{
+  "name": "contactus_workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "n8n_Contact-Us_form_submission",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "User_Database",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ $json.Email }}",
+            "First Name": "={{ $json['First Name'] }}",
+            "Last Name": "={{ $json['Last Name'] }}",
+            "City": "={{ $json.City }}",
+            "Message": "={{ $json.Message }}",
+            "Submit at": "={{ $json.submittedAt }}"
+          },
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "id": "First Name",
+              "displayName": "First Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Last Name",
+              "displayName": "Last Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "City",
+              "displayName": "City",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Submit at",
+              "displayName": "Submit at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -32,
+        -176
+      ],
+      "id": "4e70cd14-17bc-4119-8de9-b9ef31dea9f5",
+      "name": "Update GSheet Database",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Ew05OR402wWtm23J",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "Contact Us",
+        "formDescription": "Fill your details and we will get back soon.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "First Name",
+              "placeholder": "Enter your first name.",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Last Name",
+              "placeholder": "Enter your last name.",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "placeholder": "Enter your email address.",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "City",
+              "defaultValue": "Melbourne"
+            },
+            {
+              "fieldLabel": "Message",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        -240,
+        -176
+      ],
+      "id": "a2df5128-5c8b-48a2-9a13-7db87b6a9ca7",
+      "name": "Contact Us Form",
+      "webhookId": "11619580-81b5-4259-a6a9-85b298ccd966"
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "(n8n)- Form Submission Successfully.",
+        "message": "=Hello {{ $('Contact Us Form').item.json['First Name'] }},\n\nThank you for contacting us. Our team will come back to you shortly.\n\nThanks for your time.\n\nWarm Regards,\nVarrun Vashisht\n\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        176,
+        -176
+      ],
+      "id": "72761175-434e-4e89-8df2-4539313bfc0b",
+      "name": "Send a message",
+      "webhookId": "ec7819c0-e07f-4261-aed9-9bdf6b255ce9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "QtfFR1x0cLnLf0QZ",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Update GSheet Database": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact Us Form": {
+      "main": [
+        [
+          {
+            "node": "Update GSheet Database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b401610b-2dc6-4b1d-95f2-92ae661a3e21",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0bc2851f672db9a02167db8b5d4f2def32576a1a1411ab56037cdf1d396f9fdf"
+  },
+  "id": "HZLW9y7tvQRtQYsj",
+  "tags": []
+}
