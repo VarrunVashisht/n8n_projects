@@ -1,0 +1,557 @@
+{
+  "name": "Smart Email Router",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "readStatus": "unread"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1024,
+        -352
+      ],
+      "id": "ca4653fc-fe3c-4909-9ad7-adad994c8791",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "QtfFR1x0cLnLf0QZ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.Subject }}",
+                    "rightValue": "invoice",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "944c8da2-f8ef-467c-ac2a-49767a48c53e"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Invoice"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "69402545-4373-416a-a658-b46748d0eb67",
+                    "leftValue": "={{ $json.Subject }}",
+                    "rightValue": "lead",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Lead"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ed5df20e-31c5-49d7-b6fc-22f1852bbed1",
+                    "leftValue": "={{ $json.Subject }}",
+                    "rightValue": "urgent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Urgent"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -816,
+        -384
+      ],
+      "id": "ce0360c1-0198-48e9-b56c-0e55e4804332",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": [
+          "Label_2995658320206079923"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -384,
+        -656
+      ],
+      "id": "937d404f-aaeb-49da-9a4d-98a7375fa973",
+      "name": "Send Email To Label Folder",
+      "webhookId": "2d50b87b-5dcc-4ec8-a0b6-72b8b9193d00",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "QtfFR1x0cLnLf0QZ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "user",
+        "user": {
+          "__rl": true,
+          "value": "U0CLNC8J205",
+          "mode": "list",
+          "cachedResultName": "varunavashisht"
+        },
+        "text": "=New Lead Emali Received  From :  {{ $('Gmail Trigger').item.json.From }}.\n\nSubject: {{ $('Gmail Trigger').item.json.Subject }}\n\nReceive Time: {{ $('Gmail Trigger').item.json.internalDate }}\n\n",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        -400,
+        -368
+      ],
+      "id": "7ebdba34-33e1-4601-93b0-07a60346a1c2",
+      "name": "Send a message",
+      "webhookId": "be270492-22f3-4b4a-89f2-79bb605ccfaf",
+      "credentials": {
+        "slackApi": {
+          "id": "MEgusjLzXuDlSM9p",
+          "name": "Slack account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "814a9bf5-fde9-44a1-a3c0-f10dc374af6d",
+              "name": "From",
+              "value": "={{ $('Gmail Trigger').item.json.From }}",
+              "type": "string"
+            },
+            {
+              "id": "a2ce8aa3-f9bf-4452-a069-f67739deb293",
+              "name": "Subject",
+              "value": "={{ $('Gmail Trigger').item.json.Subject }}",
+              "type": "string"
+            },
+            {
+              "id": "2fc46740-f843-4e87-a585-35101330bf93",
+              "name": "Received_Time",
+              "value": "={{ $('Gmail Trigger').item.json.internalDate }}",
+              "type": "string"
+            },
+            {
+              "id": "9fae2966-0c2b-4528-badc-1f958cfcc381",
+              "name": "Category",
+              "value": "Invoice",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -160,
+        -656
+      ],
+      "id": "49fdbb29-be93-4da2-9ac4-816b4e266875",
+      "name": "Invoice Branch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "814a9bf5-fde9-44a1-a3c0-f10dc374af6d",
+              "name": "From",
+              "value": "={{ $('Gmail Trigger').item.json.From }}",
+              "type": "string"
+            },
+            {
+              "id": "a2ce8aa3-f9bf-4452-a069-f67739deb293",
+              "name": "Subject",
+              "value": "={{ $('Gmail Trigger').item.json.Subject }}",
+              "type": "string"
+            },
+            {
+              "id": "2fc46740-f843-4e87-a585-35101330bf93",
+              "name": "Received_Time",
+              "value": "={{ $('Gmail Trigger').item.json.internalDate }}",
+              "type": "string"
+            },
+            {
+              "id": "9fae2966-0c2b-4528-badc-1f958cfcc381",
+              "name": "Category",
+              "value": "Lead",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -160,
+        -368
+      ],
+      "id": "f1b35afe-84a3-4f95-a2bc-2692a7106b1e",
+      "name": "Lead Branch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "814a9bf5-fde9-44a1-a3c0-f10dc374af6d",
+              "name": "From",
+              "value": "={{ $('Gmail Trigger').item.json.From }}",
+              "type": "string"
+            },
+            {
+              "id": "a2ce8aa3-f9bf-4452-a069-f67739deb293",
+              "name": "Subject",
+              "value": "={{ $('Gmail Trigger').item.json.Subject }}",
+              "type": "string"
+            },
+            {
+              "id": "2fc46740-f843-4e87-a585-35101330bf93",
+              "name": "Received_Time",
+              "value": "={{ $('Gmail Trigger').item.json.internalDate }}",
+              "type": "string"
+            },
+            {
+              "id": "9fae2966-0c2b-4528-badc-1f958cfcc381",
+              "name": "Category",
+              "value": "Other",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -160,
+        -64
+      ],
+      "id": "0499c3ad-3a48-4f30-bde2-a9c63a3ebc8e",
+      "name": "Fallback Branch"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": [
+          "Label_8507290144586509112"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -384,
+        -64
+      ],
+      "id": "ac65c53c-7c09-4a33-a95e-23cf77372e96",
+      "name": "Send Email To Label Folder2",
+      "webhookId": "2d50b87b-5dcc-4ec8-a0b6-72b8b9193d00",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "QtfFR1x0cLnLf0QZ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        128,
+        -384
+      ],
+      "id": "1a195e85-177e-491b-bb2c-eb2b5192e470",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1aHUjY1mpWHOyzqGULNluvRIUsat0dQRNsZrfFnVWhCk",
+          "mode": "list",
+          "cachedResultName": "n8n-projects",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aHUjY1mpWHOyzqGULNluvRIUsat0dQRNsZrfFnVWhCk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 440631702,
+          "mode": "list",
+          "cachedResultName": "n8n_Smart_Email_Router",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aHUjY1mpWHOyzqGULNluvRIUsat0dQRNsZrfFnVWhCk/edit#gid=440631702"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Sender": "={{ $('Gmail Trigger').item.json.From }}",
+            "Subject": "={{ $('Gmail Trigger').item.json.Subject }}",
+            "Received Time": "={{ $('Gmail Trigger').item.json.internalDate }}",
+            "Category": "={{ $json.Category }}"
+          },
+          "matchingColumns": [
+            "Sender"
+          ],
+          "schema": [
+            {
+              "id": "Sender",
+              "displayName": "Sender",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Subject",
+              "displayName": "Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Received Time",
+              "displayName": "Received Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        288,
+        -368
+      ],
+      "id": "fa66d0f0-e86e-4ef3-b59a-5d658da48be0",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Ew05OR402wWtm23J",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send Email To Label Folder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [
+          {
+            "node": "Send Email To Label Folder2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email To Label Folder": {
+      "main": [
+        [
+          {
+            "node": "Invoice Branch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Lead Branch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email To Label Folder2": {
+      "main": [
+        [
+          {
+            "node": "Fallback Branch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invoice Branch": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Branch": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Fallback Branch": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "90b16f0d-8229-421b-8fe1-95fa619c0f88",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0bc2851f672db9a02167db8b5d4f2def32576a1a1411ab56037cdf1d396f9fdf"
+  },
+  "id": "kZR2VCTrWop4e1bp",
+  "tags": []
+}
