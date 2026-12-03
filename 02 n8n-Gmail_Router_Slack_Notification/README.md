@@ -14,12 +14,12 @@ The workflow (`Smart Email Router.json`) polls Gmail every minute for unread mes
 ### Real-Time Slack Lead Alerts
 When an incoming email subject contains `"lead"`, the workflow immediately notifies the designated user in Slack via the **n8n-Smart-Messanger-Bot** with the sender, subject, and timestamp.
 
-![Slack Notification](Screenshot-Slack-Notification.jpg)
+![Slack Notification](Screenshot-Slack-Notification.png)
 
 ### Google Sheets Audit Log
 All categorized emails (`Lead`, `Invoice`, and `Other`) are merged and logged into the `n8n_Smart_Email_Router` tab inside the `n8n-projects` spreadsheet.
 
-![Google Sheets Log](Screenshot-GSheet-Database_2.png)
+![Google Sheets Log](Screenshot-GSheet-Database.png)
 
 ---
 
