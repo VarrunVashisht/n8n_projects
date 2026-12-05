@@ -1,0 +1,197 @@
+{
+  "name": "Email AI Classifier -> Notion",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1408,
+        -416
+      ],
+      "id": "0a39cf4f-b877-4882-8f08-fbc7af2f519e",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "QtfFR1x0cLnLf0QZ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3.5-flash-lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Return ONLY valid JSON.\n\nOutput format:\n\n{\n\"important\": true or false,\n\"priority\": \"high\",\"medium\", or \"low\",\n\"category\": \"meeting\", \"support\", \"invoice\", or \"other\",\n\"summary\": \"short summary\",\n\"action items\": [\"tasks\"],\n\"meeting_date\": \"YYYY-MM-DD or null\"\n}\n\nImpotant = requires action or response\nKeep summary short\nReturn empty array if no action items\nReturn null i fno meeting date\n\nEmail:\n{{ $json.snippet }}"
+            }
+          ]
+        },
+        "simplify": false,
+        "builtInTools": {},
+        "options": {
+          "maxOutputTokens": 200,
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -1136,
+        -416
+      ],
+      "id": "587483e4-3951-4e3a-9d7b-3f381ba39c47",
+      "name": "Email Classifier -> Summarizer",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "5wWDLOYEytNcNREG",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "376e9d83-2f50-4c67-bb70-ec5a5d9dbe5b",
+              "name": "parsed",
+              "value": "={{ JSON.parse($json.candidates[0].content.parts.map(p => p.text || '').join('').replace(/```json|```/g, '').trim()) }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -688,
+        -432
+      ],
+      "id": "1f2b7958-56c2-4db6-a927-47a0f4c1143c",
+      "name": "Parse Data"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "42ddc20b-a028-80cd-a9c4-d788a9cf0e1e",
+          "mode": "list",
+          "cachedResultName": "n8n-AI_Email_Intelligence_System",
+          "cachedResultUrl": "https://app.notion.com/p/42ddc20ba02880cda9c4d788a9cf0e1e"
+        },
+        "title": "={{ $json.parsed.summary }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Priority|select",
+              "selectValue": "={{ $json.parsed.priority }}"
+            },
+            {
+              "key": "Category|select",
+              "selectValue": "={{ $json.parsed.category }}"
+            },
+            {
+              "key": "Summary|rich_text",
+              "textContent": "={{ $json.parsed.summary }}"
+            },
+            {
+              "key": "Action Items|rich_text",
+              "textContent": "={{ $json.parsed['action items']?.join(', ') }}\n"
+            },
+            {
+              "key": "Meeting Date|date",
+              "date": "={{ $json.parsed.meeting_date | date}}",
+              "timezone": "Australia/Canberra"
+            },
+            {
+              "key": "Email|rich_text",
+              "textContent": "={{ $('Gmail Trigger').item.json.From }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        -480,
+        -432
+      ],
+      "id": "8d7c84fb-e96b-44cf-828f-7c9dc3895943",
+      "name": "Create a database page",
+      "credentials": {
+        "notionApi": {
+          "id": "GO0Lh9PDKSJBMXhe",
+          "name": "Notion account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Email Classifier -> Summarizer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Classifier -> Summarizer": {
+      "main": [
+        [
+          {
+            "node": "Parse Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Data": {
+      "main": [
+        [
+          {
+            "node": "Create a database page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "91729580-cf46-4a18-85e5-24b294798b5b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0bc2851f672db9a02167db8b5d4f2def32576a1a1411ab56037cdf1d396f9fdf"
+  },
+  "id": "hSobWhC0wEqp84SF",
+  "tags": []
+}
